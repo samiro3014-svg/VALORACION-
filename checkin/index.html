@@ -100,6 +100,9 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outlin
 .sec{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--apple-ink);margin:26px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
 .sec:first-of-type{margin-top:0;padding-top:0;border-top:0}
 .sum{white-space:pre-wrap;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;margin:12px 0 0;text-align:left}
+.prog{margin:0 0 12px}.prog .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:6px}.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--apple);width:0;transition:width .25s}
+.niv{display:grid;gap:6px}.niv .opt span{gap:12px;align-items:flex-start;padding:10px 12px;line-height:1.35}.niv b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--ink);display:grid;place-items:center;font-size:15px}.niv i{font-style:normal;font-size:14px}.niv strong{display:block;font-size:15px}.niv input:checked + span b{background:var(--apple);color:#10260a}
+.sem{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;font-size:14px;margin:12px 0}.sem i{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.sem u{display:block;height:100%;background:var(--apple)}
 </style>
 </head>
 <body>
@@ -109,167 +112,183 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outlin
 </div></header>
 
 <main>
-  <form id="form" class="card" novalidate>
-    <p class="lead" style="margin-top:0">Complételo cada domingo. Tiempo estimado: 2 minutos. Con estos datos se decide si el plan se mantiene o se ajusta.</p>
-
-    <p class="sec">Sus datos</p>
-    <div class="f" data-id="nombre"><label class="q" for="f_nombre">Nombre completo<span class="req">*</span></label><input type="text" id="f_nombre" autocomplete="name"><p class="err" hidden></p></div>
-    <div class="f" data-id="whatsapp"><label class="q" for="f_whatsapp">Número de WhatsApp<span class="req">*</span></label><input type="tel" id="f_whatsapp" inputmode="tel" autocomplete="tel"><p class="err" hidden></p></div>
-    <div class="f" data-id="semana"><label class="q" for="f_semana">Semana del programa<span class="req">*</span></label>
-      <div class="unit"><input type="number" id="f_semana" inputmode="numeric" min="1" max="52" step="1"><span>de 12</span></div><p class="err" hidden></p></div>
-
-    <p class="sec">Medidas</p>
-    <div class="f" data-id="peso"><label class="q">Peso en ayunas (kg)<span class="req">*</span></label>
-      <p class="help">Después de ir al baño, antes de comer o beber. Registre al menos dos días.</p>
-      <div class="row3">
-        <div><label for="f_p1">Lunes</label><input type="number" id="f_p1" inputmode="decimal" min="30" max="250" step="0.1"></div>
-        <div><label for="f_p2">Miércoles</label><input type="number" id="f_p2" inputmode="decimal" min="30" max="250" step="0.1"></div>
-        <div><label for="f_p3">Viernes</label><input type="number" id="f_p3" inputmode="decimal" min="30" max="250" step="0.1"></div>
-      </div>
-      <div class="calc" id="calc" hidden></div>
-      <p class="err" hidden></p></div>
-    <div class="f" data-id="cintura"><label class="q" for="f_cintura">Perímetro de cintura (cm)</label>
-      <p class="help">Cada 2 semanas (semanas pares), a la altura del ombligo. Déjelo vacío si no le corresponde.</p>
-      <div class="unit"><input type="number" id="f_cintura" inputmode="decimal" min="45" max="200" step="0.5"><span>cm</span></div><p class="err" hidden></p></div>
-
-    <p class="sec">Su semana</p>
-    <div id="scales"></div>
-
-    <p class="sec">Algo que deba saber</p>
-    <fieldset class="f" data-id="eventos"><legend>Esta semana tuvo</legend><div class="opts" id="o_eventos"></div><p class="err" hidden></p></fieldset>
-    <div class="f" data-id="dificultad"><label class="q" for="f_dificultad">¿Cuál fue su principal dificultad y qué le gustaría ajustar?</label><textarea id="f_dificultad" placeholder="Ejemplo: tuve hambre en las noches; el sábado comí fuera."></textarea></div>
-    <p class="note" id="fotos" hidden>Esta semana corresponde enviar fotos de progreso (frente, perfil y espalda) por WhatsApp, con la misma luz y ropa de la primera vez.</p>
+  <section id="intro" class="card">
+    <h1>Check-in semanal</h1>
+    <p class="lead">Complételo cada domingo, pensando en los últimos 7 días. Con sus respuestas se decide si el plan se mantiene o se ajusta.</p>
+    <ul class="list">
+      <li>Cada escala va de 1 a 5. En todas, el 5 es la situación más favorable.</li>
+      <li>Lea la descripción de cada número y elija la que más se parezca a su semana.</li>
+      <li>No hay respuestas malas. Una semana difícil también sirve para ajustar el plan.</li>
+    </ul>
+    <p class="note">Sus respuestas son confidenciales y se guardan en este dispositivo mientras completa el check-in.</p>
+  </section>
+  <div id="prog" class="prog" hidden><div class="meta"><span id="progTxt"></span><span id="progPct"></span></div><div class="bar"><i id="progBar"></i></div></div>
+  <form id="form" class="card" novalidate hidden>
+    <h2 id="stepT"></h2><p class="lead" id="stepD"></p><div id="fields"></div>
     <div class="hp" aria-hidden="true"><label>No llenar <input type="text" id="hp" tabindex="-1" autocomplete="off"></label></div>
   </form>
   <section id="done" class="card" hidden></section>
 </main>
-
-<nav class="nav" id="nav"><div class="in"><button type="button" class="btn" id="bSend">Enviar check-in</button></div></nav>
-
+<nav class="nav" id="nav"><div class="in"><button type="button" class="btn ghost" id="bBack" hidden>Atrás</button><button type="button" class="btn" id="bNext">Comenzar</button></div></nav>
 <script>
 "use strict";
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbwAG9hAG16v5qMxtlZIP85Gi4Si3Q99FhQF218-tXA7rc_nEHw17r2exRjCH6JiqiyO8w/exec";
-const WHATSAPP = "573506343112";
-const KEY = "cf-checkin";
+const WHATSAPP = "573506343112", KEY = "cf-checkin", DRAFT = "cf-checkin-borrador";
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nf = (x,d=1) => Number(x).toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d});
-const store = { get(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }, set(x){ try{ localStorage.setItem(KEY, JSON.stringify(x)); }catch(e){} } };
+const num = x => { const n = parseFloat(String(x ?? "").replace(",",".")); return isNaN(n) ? null : n; };
+const lee = k => { try{ return JSON.parse(localStorage.getItem(k)) || {}; }catch(e){ return {}; } };
+const guarda = (k,v) => { try{ v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); }catch(e){} };
 
-const SCALES = [
-  {id:"adherencia", label:"¿Qué tan bien cumplió el plan de alimentación?", req:1, type:"scale", ends:["Nada","Al 100 %"]},
-  {id:"entrenos", label:"Entrenamientos realizados", req:1, type:"radio", opts:["0","1","2","3","4","5","6","7"]},
-  {id:"rendimiento", label:"Rendimiento en el entrenamiento", req:1, type:"radio", opts:["Mejor","Igual","Peor"]},
-  {id:"hambre", label:"Hambre durante la semana", req:1, type:"scale", ends:["Ninguna","Mucha"]},
-  {id:"energia", label:"Energía durante el día", req:1, type:"scale", ends:["Muy baja","Muy alta"]},
-  {id:"sueno", label:"Calidad del sueño", req:1, type:"scale", ends:["Muy mala","Excelente"]},
-  {id:"digestion", label:"Digestión", req:1, type:"radio", opts:["Buena","Regular","Mala"]}
+/* Escalas de 1 a 5: [título, qué significa]. El 5 siempre es lo más favorable. */
+const E = {
+ adherencia:{n:"Cumplimiento", l:"¿Qué tanto siguió el plan de alimentación?", o:[
+  ["Casi nada","Lo seguí en 2 o menos de cada 10 comidas."],["Poco","Lo seguí en 3 o 4 de cada 10 comidas."],["La mitad","Lo seguí en 5 o 6 de cada 10 comidas."],["La mayoría","Lo seguí en 7 u 8 de cada 10 comidas."],["Casi todo","Lo seguí en 9 o 10 de cada 10 comidas."]]},
+ hambre:{n:"Control del hambre", l:"¿Cómo estuvo su hambre?", o:[
+  ["Hambre intensa todo el día","Pensé en comida la mayor parte del tiempo."],["Hambre fuerte a diario","Llegué con mucha hambre a una o más comidas cada día."],["Hambre algunos días","Tuve hambre fuerte 2 o 3 días de la semana."],["Hambre normal","Sentí hambre cerca de la hora de comer y se fue al comer."],["Satisfecho o satisfecha","Quedé bien con las porciones y llegué tranquilo o tranquila a cada comida."]]},
+ gusto:{n:"Gusto por el menú", l:"¿Qué tanto disfrutó las comidas del plan?", o:[
+  ["No me gustaron","Comí por obligación y quiero cambiar casi todo."],["Me gustaron pocas","Solo una o dos comidas me parecieron agradables."],["Aceptables","Las puedo comer, pero me aburren."],["Me gustaron","Disfruté la mayoría; cambiaría una o dos."],["Me gustaron mucho","Las seguiría comiendo sin problema."]]},
+ digestion:{n:"Digestión", l:"¿Cómo estuvo su digestión?", o:[
+  ["Muy mala","Tuve molestias fuertes casi todos los días."],["Mala","Tuve gases, inflamación, acidez, estreñimiento o diarrea 4 o más días."],["Regular","Tuve molestias leves 2 o 3 días."],["Buena","Tuve una molestia leve, un solo día."],["Muy buena","No tuve molestias."]]},
+ energia:{n:"Energía", l:"¿Cómo estuvo su energía durante el día?", o:[
+  ["Agotamiento","Me costó cumplir con mis actividades básicas."],["Baja","Tuve cansancio la mayor parte del día."],["Variable","Tuve bajones, sobre todo a ciertas horas."],["Buena","Cumplí mis actividades con algún momento de cansancio."],["Muy buena","Tuve energía estable todo el día."]]},
+ sueno:{n:"Sueño", l:"¿Cómo durmió?", o:[
+  ["Muy mal","Dormí menos de 5 horas o me desperté muchas veces casi todas las noches."],["Mal","Me costó dormir o me desperté cansado o cansada 4 o más días."],["Regular","Dormí bien unas noches y mal otras."],["Bien","Dormí cerca de 7 horas y desperté descansado o descansada la mayoría de los días."],["Muy bien","Dormí 7 horas o más y desperté con energía todos los días."]]},
+ calma:{n:"Manejo del estrés", l:"¿Cómo manejó el estrés?", o:[
+  ["Me sobrepasó","El estrés afectó mi alimentación, mi sueño y mi rutina."],["Estrés alto","Lo sentí casi todos los días y afectó algunas comidas."],["Estrés moderado","Lo sentí algunos días, sin cambiar mucho mi rutina."],["Estrés leve","Tuve momentos puntuales y los manejé bien."],["Tranquilidad","Estuve en calma la mayor parte de la semana."]]},
+ animo:{n:"Ánimo y motivación", l:"¿Cómo estuvo su ánimo con el proceso?", o:[
+  ["Muy bajo","Pensé en abandonar el proceso."],["Bajo","Me costó encontrar motivos para seguir."],["Neutro","Seguí por disciplina, sin mucho entusiasmo."],["Bueno","Me sentí con ganas la mayoría de los días."],["Muy bueno","Me sentí motivado o motivada y orgulloso u orgullosa de mi avance."]]},
+ rendimiento:{n:"Rendimiento", l:"¿Cómo rindió en los entrenamientos?", o:[
+  ["Mucho peor","No pude completar las sesiones."],["Peor","Tuve que bajar cargas, ritmo o tiempo."],["Igual","Rendí como la semana anterior."],["Mejor","Subí algo de carga, repeticiones, ritmo o duración."],["Mucho mejor","Mejoré en la mayoría de las sesiones."]]},
+ recuperacion:{n:"Recuperación", l:"¿Cómo se recuperó entre entrenamientos?", o:[
+  ["Muy mal","El dolor o la fatiga me impidieron entrenar."],["Mal","Llegué cansado o cansada a la mayoría de las sesiones."],["Regular","Tuve dolor muscular 2 o 3 días y pude entrenar."],["Bien","Tuve molestias leves que pasaron en un día."],["Muy bien","Llegué fresco o fresca a todas las sesiones."]]},
+ comodidad:{n:"Comodidad con el acompañamiento", l:"¿Qué tan cómodo o cómoda se siente con el plan y con el acompañamiento?", o:[
+  ["Nada","Siento presión o no me siento escuchado o escuchada."],["Poco","Hay varias cosas que me incomodan."],["Más o menos","Funciona, pero hay algo que quiero cambiar."],["Bien","Me siento cómodo o cómoda; cambiaría algún detalle."],["Muy bien","Me siento en confianza y con apoyo."]]}
+};
+const S5 = (id,x={}) => ({id, type:"nivel", label:E[id].l, req:1, ...x});
+const ENTRENO = v => v.entrenos && v.entrenos !== "0";
+const STEPS = [
+ {t:"Sus datos", d:"Si ya hizo un check-in en este dispositivo, solo confirme.", f:[
+  {id:"nombre",type:"text",label:"Nombre completo",req:1,ac:"name"},{id:"whatsapp",type:"tel",label:"Número de WhatsApp",req:1,ac:"tel"},
+  {id:"semana",type:"number",label:"Semana del programa",req:1,min:1,max:52,step:"1"}]},
+ {t:"Peso y medidas", d:"El peso cambia de un día a otro por líquidos, sal, digestión y ciclo menstrual. Por eso se analiza el promedio y no un solo día.", f:[
+  {id:"sin_peso",type:"checks",label:"",opts:["Esta semana no registré mi peso"]},
+  {id:"peso",type:"pesos",label:"Peso en ayunas (kg)",req:1,help:"Después de ir al baño, antes de comer o beber. Registre mínimo un día; tres dan un promedio más confiable.",show:v => !(v.sin_peso||[]).length},
+  {id:"ropa",type:"radio",col:1,req:1,label:"¿Cómo le queda su prenda de referencia?",help:"Es una prenda que ajusta a su cuerpo. Pruébese siempre la misma.",opts:["Más holgada que la semana pasada","Igual que la semana pasada","Más ajustada que la semana pasada","No la probé"]},
+  {id:"ciclo",type:"radio",label:"¿Tuvo la menstruación o los días previos esta semana? (opcional)",help:"Puede aumentar el peso por retención de líquidos.",opts:["Sí","No","No aplica"]},
+  {id:"extra",type:"yn",label:"¿Tiene alguna medida adicional? (opcional)",help:"Cintura o porcentaje de grasa. Solo si usted las toma o tuvo una medición reciente."},
+  {id:"cintura",type:"number",label:"Perímetro de cintura (cm)",min:45,max:200,step:"0.5",help:"A la altura del ombligo, de pie, al final de una exhalación normal y sin apretar la cinta.",show:v => v.extra === "Sí"},
+  {id:"grasa",type:"number",label:"Porcentaje de grasa (%)",min:3,max:65,step:"0.1",show:v => v.extra === "Sí"},
+  {id:"grasa_metodo",type:"radio",col:1,req:1,label:"¿Cómo se midió el porcentaje de grasa?",help:"Compare siempre mediciones hechas con el mismo método.",opts:["Báscula de bioimpedancia","Pliegues cutáneos","DEXA","Otro"],show:v => v.extra === "Sí" && v.grasa}]},
+ {t:"Alimentación", d:"Piense en los últimos 7 días, incluido el fin de semana.", f:[
+  S5("adherencia"),
+  {id:"dificil",type:"checks",label:"¿En qué momentos le costó más seguir el plan?",opts:["Desayuno","Media mañana","Almuerzo","Tarde","Cena","Después de cenar","Fin de semana","Ninguno"]},
+  S5("hambre"),S5("gusto"),S5("digestion"),
+  {id:"agua",type:"radio",col:1,label:"¿Cuántos días cumplió su meta de agua?",opts:["0 a 1 día","2 a 3 días","4 a 5 días","6 a 7 días"]},
+  {id:"suplementos",type:"radio",label:"¿Tomó los suplementos indicados?",opts:["Sí, todos los días","Algunos días","No","No tengo indicados"]}]},
+ {t:"Cómo se sintió", d:"Estos datos ayudan a saber si el plan le aporta suficiente energía.", f:[S5("energia"),S5("sueno"),S5("calma"),S5("animo")]},
+ {t:"Entrenamiento", d:"Incluya gimnasio, cancha, carrera y competencia.", f:[
+  {id:"entrenos",type:"radio",req:1,label:"¿Cuántos entrenamientos hizo?",opts:["0","1","2","3","4","5","6","7 o más"]},
+  S5("rendimiento",{show:ENTRENO}),S5("recuperacion",{show:ENTRENO}),
+  {id:"dolor",type:"yn",req:1,label:"¿Tuvo dolor o una lesión, distinto al dolor muscular normal?"},
+  {id:"dolor_det",type:"textarea",req:1,label:"¿Dónde, desde cuándo y qué lo aumenta?",show:v => v.dolor === "Sí"}]},
+ {t:"Su balance de la semana", d:"Último paso.", f:[
+  {id:"logro",type:"textarea",label:"¿Qué salió bien esta semana?",ph:"Ejemplo: preparé el almuerzo cuatro días."},
+  {id:"dificultad",type:"textarea",label:"¿Cuál fue su principal dificultad?",ph:"Ejemplo: tuve hambre en las noches; el sábado comí fuera."},
+  {id:"cambio_plan",type:"checks",label:"¿Qué le gustaría ajustar?",opts:["Nada, seguir igual","Más variedad","Preparaciones más rápidas","Porciones más grandes","Porciones más pequeñas","Cambiar horarios","Opciones para comer fuera","Opciones más económicas"]},
+  {id:"eventos",type:"checks",label:"Esta semana tuvo",opts:["Viaje","Enfermedad","Comidas fuera de casa","Celebración","Alcohol","Competencia","Ninguno"]},
+  {id:"proxima",type:"text",label:"¿Qué tiene la próxima semana que debamos planear?",ph:"Viaje, competencia, turnos, celebración."},
+  S5("comodidad"),
+  {id:"contacto",type:"radio",col:1,label:"¿Cómo prefiere recibir la respuesta?",opts:["Mensaje de texto","Nota de voz","Necesito hablar con Carlos esta semana"]}]}
 ];
-const EVENTOS = ["Viaje","Enfermedad","Dolor o lesión","Comidas fuera de casa","Alcohol","Ninguno"];
 
-/* ---------- construir campos ---------- */
-const opt = (name,o,multi) => `<label class="opt"><input type="${multi?"checkbox":"radio"}" name="${name}" value="${esc(o)}"><span>${esc(o)}</span></label>`;
-$("#scales").innerHTML = SCALES.map(f => {
-  const o = f.type === "scale" ? ["1","2","3","4","5","6","7","8","9","10"] : f.opts;
-  const ends = f.ends ? `<div class="ends"><span>${f.ends[0]}</span><span>${f.ends[1]}</span></div>` : "";
-  return `<fieldset class="f" data-id="${f.id}"><legend>${esc(f.label)}${f.req?'<span class="req">*</span>':""}</legend><div class="${f.type==="scale"?"scale":"opts"}">${o.map(x => opt("f_"+f.id,x)).join("")}</div>${ends}<p class="err" hidden></p></fieldset>`;
-}).join("");
-$("#o_eventos").innerHTML = EVENTOS.map(x => opt("f_eventos",x,1)).join("");
+/* ---------- estado ---------- */
+const mem = lee(KEY), hist = Array.isArray(mem.hist) ? mem.hist : [], ultima = hist.at(-1) || null, qs = new URLSearchParams(location.search);
+const ultPeso = [...hist].reverse().find(h => h.prom) || null, br = lee(DRAFT);
+let V = br.v || {}, cur = -1;
+const pers = {nombre:qs.get("nombre"), whatsapp:qs.get("tel")};
+/* un enlace personal de otra persona no debe mostrar el borrador anterior */
+if(pers.nombre && V.nombre && V.nombre !== pers.nombre) V = {};
+V.nombre = pers.nombre || V.nombre || mem.nombre || ""; V.whatsapp = pers.whatsapp || V.whatsapp || mem.whatsapp || "";
+const mismo = !pers.nombre || !mem.nombre || pers.nombre === mem.nombre;
+if(!V.semana && ultima && ultima.semana && mismo) V.semana = Number(ultima.semana) + 1;
+const ve = f => !f.show || f.show(V);
+const pesos = () => ["p1","p2","p3"].map(k => num(V[k])).filter(v => v >= 30 && v <= 250);
+const promedio = () => { const p = (V.sin_peso||[]).length ? [] : pesos(); return p.length ? p.reduce((a,b) => a+b,0)/p.length : null; };
 
-/* ---------- datos recordados en este dispositivo y enlace personal ---------- */
-const mem = store.get(), qs = new URLSearchParams(location.search);
-$("#f_nombre").value = qs.get("nombre") || mem.nombre || "";
-$("#f_whatsapp").value = qs.get("tel") || mem.whatsapp || "";
-const hist = Array.isArray(mem.hist) ? mem.hist : [];
-const ultima = hist.length ? hist[hist.length-1] : null;
-if(ultima && ultima.semana) $("#f_semana").value = Number(ultima.semana) + 1;
+/* ---------- formulario ---------- */
+function campo(f){
+  const id = "f_"+f.id, h = ve(f) ? "" : " hidden", req = f.req ? '<span class="req" aria-hidden="true">*</span>' : "", help = f.help ? `<p class="help">${esc(f.help)}</p>` : "", err = '<p class="err" hidden></p>', val = V[f.id];
+  if(f.type === "nivel") return `<fieldset class="f" data-id="${f.id}"${h}><legend>${esc(f.label)}${req}</legend><div class="niv">${E[f.id].o.map((o,i) => `<label class="opt"><input type="radio" name="${id}" value="${i+1}"${val == i+1 ? " checked" : ""}><span><b>${i+1}</b><i><strong>${esc(o[0])}</strong>${esc(o[1])}</i></span></label>`).join("")}</div>${err}</fieldset>`;
+  if(["radio","yn","checks"].includes(f.type)){ const m = f.type === "checks", o = f.type === "yn" ? ["Sí","No"] : f.opts;
+    return `<fieldset class="f" data-id="${f.id}"${h}>${f.label ? `<legend>${esc(f.label)}${req}</legend>` : ""}${help}<div class="opts${f.col ? " col" : ""}">${o.map(x => `<label class="opt"><input type="${m?"checkbox":"radio"}" name="${id}" value="${esc(x)}"${(m ? (val||[]).includes(x) : val === x) ? " checked" : ""}><span>${esc(x)}</span></label>`).join("")}</div>${err}</fieldset>`; }
+  if(f.type === "pesos") return `<div class="f" data-id="peso"${h}><p class="q" style="font-weight:600;font-size:15px;margin:0 0 8px">${f.label}${req}</p>${help}<div class="row3">${[["p1","Lunes"],["p2","Miércoles"],["p3","Viernes"]].map(([k,d]) => `<div><label for="f_${k}">${d}</label><input type="number" id="f_${k}" inputmode="decimal" min="30" max="250" step="0.1" value="${esc(V[k]||"")}"></div>`).join("")}</div><div class="calc" id="calc" hidden></div>${err}</div>`;
+  const at = `id="${id}"${f.ph ? ` placeholder="${esc(f.ph)}"` : ""}${f.ac ? ` autocomplete="${f.ac}"` : ""}`, v = esc(val ?? "");
+  return `<div class="f" data-id="${f.id}"${h}><label class="q" for="${id}">${esc(f.label)}${req}</label>${help}${f.type === "textarea" ? `<textarea ${at}>${v}</textarea>` : `<input type="${f.type}" ${at}${f.type === "number" ? ` inputmode="decimal" min="${f.min}" max="${f.max}" step="${f.step}"` : ""} value="${v}">`}${err}</div>`;
+}
+function leer(){ STEPS[cur].f.forEach(f => {
+  if(f.type === "pesos"){ ["p1","p2","p3"].forEach(k => V[k] = $("#f_"+k).value); return; }
+  if(f.type === "checks") V[f.id] = [...document.querySelectorAll(`input[name="f_${f.id}"]:checked`)].map(i => i.value);
+  else if(["radio","yn","nivel"].includes(f.type)) V[f.id] = document.querySelector(`input[name="f_${f.id}"]:checked`)?.value || "";
+  else V[f.id] = $("#f_"+f.id).value.trim(); }); }
+function mostrar(){ STEPS[cur].f.forEach(f => { if(f.show) document.querySelector(`[data-id="${f.id}"]`).hidden = !ve(f); }); calc(); }
+function calc(){ const b = $("#calc"); if(!b) return; const p = promedio(); if(p == null){ b.hidden = true; return; }
+  let h = `<div><small>Promedio de la semana</small><b>${nf(p)} kg</b></div>`; if(ultPeso && mismo){ const d = p - ultPeso.prom; h += `<div><small>Frente al último registro</small><b>${d > 0 ? "+" : ""}${nf(d)} kg</b></div>`; } b.innerHTML = h; b.hidden = false; }
+function paso(i){ cur = i; const s = STEPS[i]; $("#intro").hidden = true; $("#form").hidden = $("#prog").hidden = false; $("#bBack").hidden = false;
+  $("#stepT").textContent = s.t; $("#stepD").textContent = s.d; $("#fields").innerHTML = s.f.map(campo).join(""); mostrar();
+  $("#progTxt").textContent = `Paso ${i+1} de ${STEPS.length}`; const p = Math.round(i/STEPS.length*100); $("#progPct").textContent = p + " %"; $("#progBar").style.width = p + "%";
+  $("#bNext").textContent = i === STEPS.length-1 ? "Enviar check-in" : "Continuar"; scrollTo(0,0); guarda(DRAFT,{v:V}); }
+function validar(){ let pri = null; STEPS[cur].f.forEach(f => { const b = document.querySelector(`[data-id="${f.id}"]`); let m = ""; const v = V[f.id];
+  if(ve(f)){
+    if(f.type === "pesos"){ const dados = ["p1","p2","p3"].filter(k => V[k] !== ""); if(!dados.length) m = "Registre el peso de al menos un día o marque que no lo registró."; else if(dados.length !== pesos().length) m = "Revise el peso: debe estar entre 30 y 250 kg."; }
+    else if(f.req && (v === "" || v == null)) m = f.type === "nivel" ? "Elija un número de 1 a 5." : "Este dato es obligatorio.";
+    else if(f.type === "number" && v !== ""){ const n = num(v); if(n == null || n < f.min || n > f.max) m = `Ingrese un valor entre ${f.min} y ${f.max}.`; }
+    else if(f.type === "tel" && v.replace(/\D/g,"").length < 7) m = "Revise el número de WhatsApp."; }
+  b.classList.toggle("bad", !!m); const e = b.querySelector(".err"); e.hidden = !m; e.textContent = m; if(m && !pri) pri = b; });
+  if(pri) pri.scrollIntoView({block:"center",behavior:"smooth"}); return !pri; }
 
-/* ---------- cálculos ---------- */
-function pesos(){ return ["#f_p1","#f_p2","#f_p3"].map(s => parseFloat($(s).value)).filter(v => v >= 30 && v <= 250); }
-function promedio(){ const p = pesos(); return p.length ? p.reduce((a,b) => a+b, 0) / p.length : null; }
-function calc(){
-  const pr = promedio(), box = $("#calc");
-  if(pr == null){ box.hidden = true; return; }
-  let h = `<div><small>Promedio de la semana</small><b>${nf(pr)} kg</b></div>`;
-  if(ultima && ultima.prom){ const d = pr - ultima.prom; h += `<div><small>Frente a la semana anterior</small><b>${d > 0 ? "+" : ""}${nf(d)} kg</b></div>`; }
-  box.innerHTML = h; box.hidden = false;
-}
-function fotosVisibles(){ const s = Number($("#f_semana").value); $("#fotos").hidden = ![4,8,12].includes(s); }
-$("#form").addEventListener("input", e => { if(/^f_p\d$/.test(e.target.id)) calc(); if(e.target.id === "f_semana") fotosVisibles(); });
-$("#form").addEventListener("change", e => { const b = e.target.closest(".f"); if(b){ b.classList.remove("bad"); const er = b.querySelector(".err"); if(er) er.hidden = true; } });
-fotosVisibles();
+/* ---------- resumen ---------- */
+const activas = () => Object.keys(E).filter(k => { const f = STEPS.flatMap(s => s.f).find(f => f.id === k); return ve(f) && V[k]; });
+function alertas(pr){ const a = [], n = k => activas().includes(k) ? +V[k] : 9;
+  if(V.contacto === "Necesito hablar con Carlos esta semana") a.push("Solicita hablar esta semana.");
+  if(n("comodidad") <= 3 || n("animo") <= 2) a.push("Comodidad o ánimo bajos: contactar al cliente antes de cambiar el plan.");
+  if(n("adherencia") < 4) a.push("Cumplimiento menor de 4/5: simplificar el plan antes de cambiar calorías.");
+  if(n("energia") <= 2 || n("rendimiento") <= 2 || n("recuperacion") <= 2) a.push("Energía, rendimiento o recuperación bajos: revisar ingesta y disponibilidad energética.");
+  if(n("hambre") <= 2) a.push("Hambre alta: revisar proteína, fibra, volumen de verduras y horarios.");
+  if(n("digestion") <= 2) a.push("Digestión mala: revisar fibra, lácteos, leguminosas y horarios.");
+  if(n("sueno") <= 2 || n("calma") <= 2) a.push("Sueño deficiente o estrés alto: priorizar hábitos antes de aumentar el déficit.");
+  if(n("gusto") <= 2) a.push("El menú no le gusta: renovar opciones.");
+  if(V.dolor === "Sí" || (V.eventos||[]).includes("Enfermedad")) a.push("Reporta dolor, lesión o enfermedad.");
+  if(pr && ultPeso && mismo){ const sem = Math.max(1, Number(V.semana) - Number(ultPeso.semana)); if((ultPeso.prom - pr)/sem > .01*ultPeso.prom) a.push("Pérdida mayor al 1 % del peso por semana."); }
+  if(V.ciclo === "Sí") a.push("Semana con menstruación o días previos: interpretar el peso con cautela.");
+  return a; }
+function resumen(pr, al){ const c = pr && ultPeso && mismo ? Math.round((pr-ultPeso.prom)*10)/10 : "", li = (n,v) => v && v.length ? `${n}: ${Array.isArray(v) ? v.join(", ") : v}` : "";
+  const L = [`CHECK-IN SEMANA ${V.semana} · ${V.nombre}`]; if(al.length) L.push("","ALERTAS",...al.map(x => "- "+x));
+  L.push("","MEDIDAS", pr ? `Peso promedio: ${nf(pr)} kg` + (c !== "" ? ` (${c > 0 ? "+" : ""}${nf(c)} kg frente al registro de la semana ${ultPeso.semana})` : "") : "Peso: no registrado esta semana", li("Prenda de referencia",V.ropa), V.extra === "Sí" && V.cintura ? `Cintura: ${V.cintura} cm` : "", V.extra === "Sí" && V.grasa ? `Porcentaje de grasa: ${V.grasa} % (${V.grasa_metodo})` : "", li("Menstruación o días previos",V.ciclo));
+  L.push("","ESCALAS (1 a 5; 5 es lo más favorable)", ...activas().map(k => `${E[k].n}: ${V[k]}/5 · ${E[k].o[V[k]-1][0]}`));
+  L.push("","DETALLE", li("Entrenamientos",V.entrenos), li("Momentos difíciles",V.dificil), li("Agua, días cumplidos",V.agua), li("Suplementos",V.suplementos), V.dolor === "Sí" ? li("Dolor o lesión",V.dolor_det) : "", li("Lo que salió bien",V.logro), li("Dificultad",V.dificultad), li("Quiere ajustar",V.cambio_plan), li("Eventos",V.eventos), li("Próxima semana",V.proxima), li("Prefiere respuesta por",V.contacto));
+  return L.filter((x,i) => x !== "" || /^[A-Z]{4}/.test(L[i+1]||"")).join("\n"); }
+async function enviar(){ const b = $("#bNext"); b.disabled = true; b.textContent = "Enviando…"; const pr = promedio(), al = alertas(pr), txt = resumen(pr,al);
+  /* las columnas existentes de la hoja conservan su escala de 1 a 10; en hambre, 10 sigue siendo mucha hambre */
+  const v = {}; STEPS.flatMap(s => s.f).forEach(f => { if(!ve(f)) return; if(f.type === "pesos"){ v.peso_lun = V.p1; v.peso_mie = V.p2; v.peso_vie = V.p3; } else v[f.id] = Array.isArray(V[f.id]) ? V[f.id].join(", ") : V[f.id] ?? ""; });
+  Object.keys(E).forEach(k => { if(v[k]) v[k+"_5"] = v[k]; }); ["adherencia","energia","sueno"].forEach(k => v[k] = v[k]*2); v.hambre = (6 - v.hambre)*2; v.digestion = ["Mala","Mala","Regular","Buena","Buena"][V.digestion-1]; v.rendimiento = v.rendimiento ? ["Peor","Peor","Igual","Mejor","Mejor"][V.rendimiento-1] : "";
+  v.prom = pr ? Math.round(pr*10)/10 : ""; v.cambio = pr && ultPeso && mismo ? Math.round((pr-ultPeso.prom)*10)/10 : ""; let ok = true;
+  try{ const c = new AbortController(), t = setTimeout(() => c.abort(),15000); await fetch(ENDPOINT,{method:"POST",mode:"no-cors",keepalive:true,signal:c.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"checkin",valores:v,resumen:txt,alertas:al,hp:$("#hp").value})}); clearTimeout(t); }catch(e){ ok = false; }
+  if(ok){ guarda(KEY,{nombre:V.nombre,whatsapp:V.whatsapp,hist:(mismo ? hist : []).concat({semana:V.semana,prom:v.prom,fecha:new Date().toISOString().slice(0,10)}).slice(-16)}); guarda(DRAFT,null); }
+  $("#form").hidden = $("#prog").hidden = $("#nav").hidden = true; const d = $("#done"); d.hidden = false; const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(txt)}`;
+  d.innerHTML = ok ? `<h1>Check-in recibido</h1><p class="lead">Gracias, ${esc(V.nombre.split(" ")[0])}. Carlos revisará sus datos y le responderá con la decisión de la semana.</p><h2>Su semana</h2><div class="sem">${activas().filter(k => k !== "comodidad").map(k => `<span>${E[k].n}</span><i><u style="width:${V[k]*20}%"></u></i><b>${V[k]}</b>`).join("")}</div><p class="fine">Es una referencia para usted. Una barra corta indica qué revisar en el plan, no una falta.</p><a class="btn wa" href="${wa}" target="_blank" rel="noopener">Enviar también por WhatsApp</a>`
+    : `<h1>No se pudo confirmar el envío</h1><p class="lead">La conexión falló. Envíe el resumen por WhatsApp; sus respuestas siguen guardadas en este dispositivo.</p><a class="btn wa" href="${wa}" target="_blank" rel="noopener">Enviar resumen por WhatsApp</a><button type="button" class="btn ghost" style="width:100%;margin-top:10px" id="re">Intentar de nuevo</button>`;
+  b.disabled = false; const r = $("#re"); if(r) r.onclick = () => { d.hidden = true; $("#nav").hidden = false; paso(STEPS.length-1); }; scrollTo(0,0); }
 
-/* ---------- validación ---------- */
-const val = id => { const c = document.querySelector(`input[name="f_${id}"]:checked`); return c ? c.value : ""; };
-function marcar(id, msg){ const b = document.querySelector(`[data-id="${id}"]`); b.classList.add("bad"); const e = b.querySelector(".err"); e.textContent = msg; e.hidden = false; return b; }
-function validar(){
-  document.querySelectorAll(".f.bad").forEach(b => { b.classList.remove("bad"); const e = b.querySelector(".err"); if(e) e.hidden = true; });
-  const bad = [];
-  if(!$("#f_nombre").value.trim()) bad.push(marcar("nombre","Este dato es obligatorio."));
-  if($("#f_whatsapp").value.replace(/\D/g,"").length < 7) bad.push(marcar("whatsapp","Revise el número de WhatsApp."));
-  const s = Number($("#f_semana").value); if(!(s >= 1 && s <= 52)) bad.push(marcar("semana","Indique la semana (1 a 12)."));
-  if(pesos().length < 2) bad.push(marcar("peso","Registre el peso de al menos dos días."));
-  const c = $("#f_cintura").value; if(c && !(c >= 45 && c <= 200)) bad.push(marcar("cintura","Revise el valor de la cintura."));
-  SCALES.forEach(f => { if(f.req && !val(f.id)) bad.push(marcar(f.id,"Seleccione una opción.")); });
-  if(bad.length){ bad[0].scrollIntoView({block:"center",behavior:"smooth"}); return false; }
-  return true;
-}
-
-/* ---------- resumen y envío ---------- */
-function alertas(d){
-  const a = [];
-  if(Number(d.adherencia) < 8) a.push("Adherencia menor de 8: simplificar el plan antes de cambiar calorías.");
-  if(Number(d.energia) <= 4 || d.rendimiento === "Peor") a.push("Energía baja o caída del rendimiento: revisar ingesta y disponibilidad energética.");
-  if(Number(d.hambre) >= 8) a.push("Hambre alta: revisar distribución de proteína, fibra y horarios.");
-  if(d.eventos.includes("Dolor o lesión") || d.eventos.includes("Enfermedad")) a.push("Reporta dolor, lesión o enfermedad.");
-  if(ultima && ultima.prom && d.prom && (ultima.prom - d.prom) > 0.01*ultima.prom) a.push("Pérdida mayor al 1 % del peso en una semana.");
-  return a;
-}
-function datos(){
-  const d = {nombre:$("#f_nombre").value.trim(), whatsapp:$("#f_whatsapp").value.trim(), semana:$("#f_semana").value,
-    peso_lun:$("#f_p1").value, peso_mie:$("#f_p2").value, peso_vie:$("#f_p3").value, cintura:$("#f_cintura").value,
-    eventos:[...document.querySelectorAll('input[name="f_eventos"]:checked')].map(i => i.value), dificultad:$("#f_dificultad").value.trim()};
-  SCALES.forEach(f => d[f.id] = val(f.id));
-  const pr = promedio(); d.prom = pr ? Math.round(pr*10)/10 : "";
-  d.cambio = ultima && ultima.prom && pr ? Math.round((pr - ultima.prom)*10)/10 : "";
-  return d;
-}
-function resumen(d, al){
-  const L = [`CHECK-IN SEMANA ${d.semana} · ${d.nombre}`,
-    `Peso promedio: ${nf(d.prom)} kg` + (d.cambio !== "" ? ` (${d.cambio > 0 ? "+" : ""}${nf(d.cambio)} kg frente a la semana anterior)` : ""),
-    d.cintura ? `Cintura: ${d.cintura} cm` : "",
-    `Adherencia: ${d.adherencia}/10 · Entrenos: ${d.entrenos} · Rendimiento: ${d.rendimiento}`,
-    `Hambre: ${d.hambre}/10 · Energía: ${d.energia}/10 · Sueño: ${d.sueno}/10 · Digestión: ${d.digestion}`,
-    d.eventos.length ? `Eventos: ${d.eventos.join(", ")}` : "",
-    d.dificultad ? `Dificultad: ${d.dificultad}` : ""];
-  const out = L.filter(x => x !== "");
-  if(al.length) out.push("", "ALERTAS", ...al.map(x => "- " + x));
-  return out.join("\n");
-}
-$("#bSend").addEventListener("click", async () => {
-  if(!validar()) return;
-  const b = $("#bSend"); b.disabled = true; b.textContent = "Enviando…";
-  const d = datos(), al = alertas(d), txt = resumen(d, al);
-  let ok = true;
-  try{
-    const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 15000);
-    await fetch(ENDPOINT, {method:"POST", mode:"no-cors", keepalive:true, signal:ctrl.signal, headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body: JSON.stringify({tipo:"checkin", valores:Object.assign({}, d, {eventos:d.eventos.join(", ")}), resumen:txt, alertas:al, hp:$("#hp").value})});
-    clearTimeout(t);
-  }catch(e){ ok = false; }
-  /* recordar en este dispositivo para comparar la próxima semana */
-  hist.push({semana:d.semana, prom:d.prom, cintura:d.cintura, fecha:new Date().toISOString().slice(0,10)});
-  store.set({nombre:d.nombre, whatsapp:d.whatsapp, hist:hist.slice(-16)});
-  const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(txt)}`;
-  $("#form").hidden = true; $("#nav").hidden = true;
-  const done = $("#done"); done.hidden = false;
-  done.innerHTML = `<div class="ok">${ok ? `<svg width="48" height="48" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#4C9A2A"/><path d="M12 20.5l5.5 5.5L28.5 15" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ""}
-    <h1>${ok ? "Check-in recibido" : "No se pudo confirmar el envío"}</h1>
-    <p class="lead">${ok ? "Recibirá la respuesta con la decisión de la semana según su nivel de servicio." : "Envíe el resumen por WhatsApp con el botón."}</p></div>
-    <p class="sum">${esc(txt)}</p>
-    <a class="btn wa" href="${wa}" target="_blank" rel="noopener">${ok ? "Enviar también por WhatsApp" : "Enviar resumen por WhatsApp"}</a>`;
-  window.scrollTo(0,0);
-});
+/* ---------- eventos ---------- */
+$("#form").addEventListener("submit", e => e.preventDefault());
+$("#form").addEventListener("input", e => { if(/^f_p\d$/.test(e.target.id)){ leer(); calc(); } if(e.target.id === "f_grasa"){ leer(); mostrar(); } });
+$("#form").addEventListener("change", e => { const t = e.target, b = t.closest(".f"); if(!b) return;
+  if(t.type === "checkbox" && t.checked){ const solo = x => /^(Ninguno|Nada)/.test(x); b.querySelectorAll("input:checked").forEach(i => { if(i !== t && (solo(t.value) || solo(i.value))) i.checked = false; }); }
+  leer(); mostrar(); guarda(DRAFT,{v:V}); b.classList.remove("bad"); b.querySelector(".err").hidden = true; });
+$("#bNext").addEventListener("click", () => { if(cur < 0) return paso(0); leer(); if(!validar()) return; cur === STEPS.length-1 ? enviar() : paso(cur+1); });
+$("#bBack").addEventListener("click", () => { leer(); if(cur === 0){ cur = -1; $("#form").hidden = $("#prog").hidden = true; $("#intro").hidden = false; $("#bBack").hidden = true; $("#bNext").textContent = "Comenzar"; } else paso(cur-1); });
 </script>
 </body>
 </html>

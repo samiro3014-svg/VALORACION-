@@ -51,7 +51,7 @@ $("#go").addEventListener("click", () => {
   const url = BASE + "?nombre=" + encodeURIComponent(n) + "&tel=" + t;
   $("#link").textContent = url; $("#res").hidden = false;
   const tel = t.length === 10 ? "57" + t : t;
-  const msg = `Hola ${n.split(" ")[0]}, este es su enlace de check-in semanal. Complételo cada domingo; toma 2 minutos:\n${url}`;
+  const msg = `Hola ${n.split(" ")[0]}, este es su enlace de check-in semanal. Complételo cada domingo; toma unos 5 minutos:\n${url}`;
   $("#wa").href = `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
 });
 $("#copy").addEventListener("click", async () => {

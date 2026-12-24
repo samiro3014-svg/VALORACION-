@@ -56,6 +56,7 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outlin
 .unit input{flex:1}
 .unit span{color:var(--mut);font-size:15px;min-width:28px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.food .opt span{min-height:44px;padding:8px 12px;font-size:14px}
 .opts.col{flex-direction:column}
 .opt{position:relative}
 .opt input{position:absolute;opacity:0;width:1px;height:1px}
@@ -100,13 +101,13 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outlin
 <main>
   <section id="intro" class="card">
     <h1>Valoración inicial</h1>
-    <p class="lead">Con esta información se prepara su informe de valoración y su plan. Tiempo estimado: 12 a 15 minutos.</p>
+    <p class="lead">Con esta información se prepara su informe de valoración y su plan. Tiempo estimado: 15 minutos.</p>
     <p style="margin:0 0 8px;font-weight:600">Tenga a mano:</p>
     <ul class="list">
       <li>Báscula, para registrar su peso en ayunas.</li>
-      <li>Cinta métrica, para medir su cintura.</li>
       <li>Si es deportista: su calendario de entrenamientos y competencias.</li>
     </ul>
+    <p class="note">Todo tipo de alimentación es válido: omnívora, vegetariana, vegana, religiosa, cultural o cambiante. No se solicitan fotos. La cintura y el porcentaje de grasa son opcionales.</p>
     <p class="note">Sus respuestas se guardan en este dispositivo mientras completa el formulario. Puede cerrarlo y continuar más tarde.</p>
   </section>
 
@@ -130,6 +131,7 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outlin
   <button type="button" class="btn" id="bNext">Comenzar</button>
 </div></nav>
 
+<script src="../alimentos.js"></script>
 <script>
 "use strict";
 /* Envío: mismo Apps Script de la versión anterior (Google Sheets). */
@@ -138,6 +140,12 @@ const WHATSAPP = "573506343112";
 const DRAFT = "cf-valoracion-v2";
 
 const F = v => v.sexo === "Femenino";
+const ONLINE = v => v.modalidad !== "Presencial";
+const MULTI = v => v.multi === "Sí";
+const NOOMNI = v => v.patron && v.patron !== "Como de todo";
+const VEG = v => ["Vegana","Ovolactovegetariana","Varía según el lugar o la época"].includes(v.patron);
+/* Opciones de alimentos según patrón, alergias y restricciones ya respondidas */
+const AL = (...g) => v => ALIMENTOS.filter(f => g.includes(f.g) && permitido(f, v)).map(f => f.n);
 const DEP = v => v.objetivo === "Rendimiento deportivo" || v.practica === "Sí";
 const SP = s => v => DEP(v) && v.deporte === s;
 
@@ -148,26 +156,35 @@ const STEPS = [
   {id:"sexo",type:"radio",label:"Sexo",opts:["Femenino","Masculino"],req:1},
   {id:"whatsapp",type:"tel",label:"Número de WhatsApp",req:1,ac:"tel",ph:"300 000 0000"},
   {id:"correo",type:"email",label:"Correo electrónico",req:1,ac:"email"},
-  {id:"ciudad",type:"text",label:"Ciudad de residencia",req:1},
+  {id:"ciudad",type:"text",label:"Ciudad y país de residencia",req:1,ph:"Ejemplo: Bucaramanga, Colombia"},
+  {id:"modalidad",type:"radio",label:"Modalidad de la asesoría",opts:["Online","Presencial"],req:1,help:"En la modalidad presencial, las medidas corporales las toma Carlos en la cita."},
+  {id:"multi",type:"yn",label:"¿Vive o pasa temporadas en más de un país o ciudad?",req:1},
+  {id:"lugares",type:"textarea",label:"Indique los lugares, cuántos meses pasa en cada uno y dónde estará los próximos 3 meses",req:1,show:MULTI,ph:"Ejemplo: Australia 9 meses, Colombia 3 meses. Hasta marzo estaré en Melbourne."},
   {id:"ocupacion",type:"text",label:"Ocupación"},
   {id:"trabajo",type:"radio",label:"Su trabajo es principalmente",opts:["Sentado la mayor parte del día","De pie o caminando","Físicamente exigente"],col:1}
  ]},
  {t:"Objetivo", d:"El objetivo define las prioridades del plan y el ritmo de cambio.", f:[
   {id:"objetivo",type:"radio",label:"Objetivo principal",req:1,col:1,opts:["Reducir grasa corporal","Ganar peso y masa muscular","Recomposición corporal","Rendimiento deportivo","Mejorar salud y hábitos"]},
   {id:"practica",type:"yn",label:"¿Practica un deporte de forma regular o compite?",req:1,show:v=>v.objetivo && v.objetivo!=="Rendimiento deportivo"},
-  {id:"resultado",type:"textarea",label:"¿Qué resultado concreto quiere lograr en 12 semanas?",req:1,ph:"Ejemplo: reducir 6 cm de cintura y mejorar mi tiempo en 10K."},
+  {id:"resultado",type:"textarea",label:"¿Qué resultado concreto quiere lograr en 12 semanas?",req:1,ph:"Ejemplo: bajar 4 kg, tener más energía en la tarde y mejorar mi tiempo en 10K."},
   {id:"fecha_obj",type:"date",label:"Fecha límite o fecha de competencia (si la tiene)"},
-  {id:"importancia",type:"scale",label:"¿Qué tan importante es este objetivo para usted?",req:1,ends:["Poco","Muy importante"]},
+  {id:"importancia",type:"radio",col:1,label:"¿Qué tan importante es este objetivo para usted?",req:1,opts:["1. Me gustaría, pero no es prioridad","2. Me interesa, con pocos cambios","3. Es importante; puedo hacer algunos cambios","4. Es una prioridad; puedo organizar mi semana","5. Es mi prioridad principal en este momento"]},
   {id:"intentos",type:"textarea",label:"¿Qué ha intentado antes y qué resultado obtuvo?"},
+  {id:"no_dejar",type:"text",label:"¿Qué comida, bebida o costumbre no quiere dejar?",help:"Se incluye en el plan en la medida de lo posible."},
   {id:"barreras",type:"checks",label:"¿Qué le ha impedido lograrlo hasta ahora?",opts:["Falta de tiempo","Hambre o ansiedad","Comidas fuera de casa","Fines de semana","Constancia","Presupuesto","No sé qué comer","Viajes","Otra"]}
  ]},
- {t:"Medidas", d:"Registre las medidas en la mañana, en ayunas y después de ir al baño.", f:[
+ {t:"Medidas", d:"Registre el peso en la mañana, en ayunas y después de ir al baño.", f:[
   {id:"peso",type:"number",label:"Peso",unit:"kg",req:1,min:30,max:250,step:"0.1"},
   {id:"talla",type:"number",label:"Estatura",unit:"cm",req:1,min:120,max:230,step:"1"},
-  {id:"cintura",type:"number",label:"Perímetro de cintura",unit:"cm",min:45,max:200,step:"0.5",help:"Mida a la altura del ombligo, de pie, al final de una exhalación normal y sin apretar la cinta."},
-  {id:"comp",type:"radio",label:"¿Tiene una medición reciente de composición corporal?",opts:["No","Bioimpedancia","Pliegues cutáneos (ISAK)","DEXA"],col:1},
-  {id:"grasa",type:"number",label:"Porcentaje de grasa de esa medición",unit:"%",min:3,max:65,step:"0.1",show:v=>v.comp && v.comp!=="No"},
-  {type:"note",label:"Las fotos de progreso (frente, perfil y espalda) se solicitan por WhatsApp al terminar. Son opcionales y confidenciales."}
+  {id:"peso_hab",type:"number",label:"Peso habitual en el último año",unit:"kg",min:30,max:250,step:"0.1"},
+  {id:"otras_med",type:"yn",label:"¿Conoce su cintura o su porcentaje de grasa? (opcional)",help:"Si no los tiene, continúe sin problema. No son necesarios para construir su plan."},
+  {id:"cintura",type:"number",label:"Perímetro de cintura",unit:"cm",min:45,max:200,step:"0.5",show:v => v.otras_med === "Sí",help:"Mida a la altura del ombligo, de pie, al final de una exhalación normal y sin apretar la cinta."},
+  {id:"grasa",type:"number",label:"Porcentaje de grasa",unit:"%",min:3,max:65,step:"0.1",show:v => v.otras_med === "Sí"},
+  {id:"comp",type:"radio",label:"¿Cómo se midió el porcentaje de grasa?",req:1,col:1,opts:["Bioimpedancia","Pliegues cutáneos (ISAK)","DEXA","Otro o no sé"],show:v => v.otras_med === "Sí" && !!v.grasa},
+  {id:"fecha_med",type:"text",label:"¿Cuándo se hizo esa medición?",ph:"Ejemplo: noviembre de 2026",show:v => v.otras_med === "Sí" && !!v.grasa},
+  {id:"pesaje",type:"radio",label:"Para el seguimiento, ¿cómo prefiere registrar su peso?",req:1,col:1,opts:["3 días por semana (recomendado)","1 vez por semana","Prefiero hablarlo antes con Carlos"],show:ONLINE},
+  {id:"senales",type:"checks",label:"Además del peso, ¿qué señales de avance le interesan?",opts:["Cómo le queda la ropa","Energía durante el día","Rendimiento en el entrenamiento","Calidad del sueño","Menos hambre o ansiedad","Digestión"]},
+  {type:"note",label:"No se solicitan fotos. Si usted lo desea, puede tomarlas para uso propio y conservarlas en su teléfono."}
  ]},
  {t:"Salud", d:"Estas preguntas permiten iniciar el programa de forma segura. Sus respuestas son confidenciales.", f:[
   {type:"h",label:"Actividad física segura"},
@@ -180,15 +197,17 @@ const STEPS = [
   {id:"pq7",type:"yn",label:"¿Algún médico le ha indicado que solo realice actividad física con supervisión médica?",req:1}
  ]},
  {t:"Antecedentes", d:"Condiciones y tratamientos que se deben considerar en el plan.", f:[
-  {id:"enfermedades",type:"checks",label:"Condiciones diagnosticadas",opts:["Diabetes o prediabetes","Hipertensión","Colesterol o triglicéridos altos","Hígado graso","Hipotiroidismo","Síndrome de ovario poliquístico","Gastritis o reflujo","Colon irritable","Anemia","Enfermedad renal","Ninguna"]},
+  {id:"enfermedades",type:"checks",label:"Condiciones diagnosticadas",opts:["Diabetes o prediabetes","Hipertensión","Colesterol o triglicéridos altos","Hígado graso","Hipotiroidismo","Síndrome de ovario poliquístico","Gastritis o reflujo","Colon irritable","Anemia","Déficit de vitamina B12","Enfermedad celíaca","Enfermedad renal","Ninguna"]},
   {id:"medicamentos",type:"textarea",label:"Medicamentos que toma actualmente",ph:"Nombre y dosis, si la conoce."},
-  {id:"suplementos",type:"textarea",label:"Suplementos que toma actualmente",ph:"Proteína, creatina, vitaminas, otros."},
-  {id:"alergias",type:"text",label:"Alergias o intolerancias alimentarias"},
+  {id:"suplementos",type:"textarea",label:"Suplementos que toma actualmente",ph:"Nombre, dosis y frecuencia. Incluya vitamina B12, hierro, vitamina D, omega-3, proteína y creatina."},
+  {id:"alergias",type:"checks",label:"Alergias alimentarias",req:1,opts:[...Object.keys(ALERGENOS),"Otra","Ninguna"],help:"Estos alimentos no aparecerán en las listas siguientes."},
+  {id:"alergia_det",type:"text",label:"¿Cuál alergia y qué reacción le produce?",req:1,show:v => (v.alergias||[]).some(x => x !== "Ninguna")},
   {id:"digestivo",type:"checks",label:"Síntomas digestivos frecuentes",opts:["Inflamación o gases","Estreñimiento","Diarrea","Acidez","Ninguno"]},
   {id:"lesiones",type:"textarea",label:"Lesiones, cirugías o dolores actuales"},
   {id:"embarazo",type:"radio",label:"¿Está en embarazo o lactancia?",opts:["No","Embarazo","Lactancia"],req:1,show:F},
   {id:"ciclo",type:"radio",label:"Ciclo menstrual en los últimos 6 meses",opts:["Regular","Irregular","Ausente más de 3 meses","Uso anticonceptivos hormonales","No aplica"],col:1,show:F},
-  {id:"examenes",type:"radio",label:"¿Tiene exámenes de sangre de los últimos 6 meses?",opts:["Sí","No"],help:"Si los tiene, podrá enviarlos por WhatsApp al terminar."}
+  {id:"examenes",type:"radio",label:"¿Tiene exámenes de sangre de los últimos 6 meses?",opts:["Sí","No"],help:"Si los tiene, podrá enviarlos por WhatsApp al terminar."},
+  {id:"examenes_cuales",type:"checks",label:"¿Cuáles?",opts:["Hemograma","Ferritina","Vitamina B12","Vitamina D","Glucosa","Perfil lipídico","Tiroides","Función renal","Otro"],show:v => v.examenes === "Sí"}
  ]},
  {t:"Relación con la comida", d:"Preguntas de tamizaje. Responda según las últimas semanas.", f:[
   {id:"sc1",type:"yn",label:"¿Se provoca el vómito porque se siente incómodamente lleno o llena?",req:1},
@@ -199,24 +218,51 @@ const STEPS = [
  ]},
  {t:"Hábitos", d:"El sueño, el estrés y el consumo de bebidas influyen directamente en los resultados.", f:[
   {id:"sueno",type:"radio",label:"Horas de sueño por noche",opts:["Menos de 6","6 a 7","7 a 8","Más de 8"],req:1},
-  {id:"sueno_calidad",type:"scale",label:"Calidad del sueño",ends:["Muy mala","Excelente"]},
-  {id:"estres",type:"scale",label:"Nivel de estrés",ends:["Bajo","Muy alto"]},
+  {id:"sueno_calidad",type:"radio",col:1,label:"Calidad del sueño",opts:["1. Muy mala: despierto muchas veces casi todas las noches","2. Mala: me levanto con cansancio 4 o más días por semana","3. Regular: duermo bien unas noches y mal otras","4. Buena: descanso la mayoría de los días","5. Muy buena: me levanto con energía todos los días"]},
+  {id:"estres",type:"radio",col:1,label:"Nivel de estrés (5 es lo más favorable)",opts:["1. Muy alto: afecta mi sueño o mi alimentación","2. Alto: casi todos los días","3. Moderado: algunos días por semana","4. Bajo: momentos puntuales","5. Muy bajo: tranquilidad casi siempre"]},
   {id:"agua",type:"radio",label:"Agua al día",opts:["Menos de 1 L","1 a 2 L","Más de 2 L"]},
   {id:"bebidas",type:"radio",label:"Bebidas azucaradas (gaseosa, jugos, té endulzado)",opts:["Nunca","1 al día","2 o más al día"]},
   {id:"alcohol",type:"radio",label:"Consumo de alcohol",opts:["Nunca","1 a 2 veces al mes","1 vez por semana","2 o más veces por semana"],col:1},
+  {id:"turnos",type:"yn",label:"¿Trabaja por turnos o sus horarios cambian cada semana?"},
   {id:"tabaco",type:"radio",label:"Consumo de tabaco o vapeador",opts:["No","Ocasional","Diario"]}
  ]},
- {t:"Alimentación", d:"Describa cómo come hoy, sin ajustar sus respuestas. El plan parte de sus hábitos reales.", f:[
+ {t:"Su forma de comer", d:"No hay respuestas correctas o incorrectas. El plan se adapta a su cultura, sus creencias y sus gustos.", f:[
+  {id:"patron",type:"radio",label:"¿Cuál describe mejor su alimentación?",req:1,col:1,opts:PATRONES},
+  {id:"patron_det",type:"textarea",label:"Explique cómo cambia según el lugar o la época",req:1,show:v => v.patron === "Varía según el lugar o la época",ph:"Ejemplo: en Australia no como carnes; en Colombia como pollo y huevo."},
+  {id:"excepciones",type:"checks",label:"¿Hay productos animales que sí consume o acepta en algunas ocasiones?",opts:[...Object.keys(EXCEPCIONES),"Ninguno"],show:v => NOOMNI(v) && v.patron !== "Flexitariana (poca carne)"},
+  {id:"incluir_exc",type:"radio",label:"¿Quiere que esos productos hagan parte del plan?",opts:["Sí","Solo como reserva","No"],show:v => NOOMNI(v) && (v.excepciones||[]).some(x => x !== "Ninguno")},
+  {id:"tiempo_patron",type:"radio",label:"¿Hace cuánto come así?",opts:["Menos de 6 meses","6 meses a 2 años","Más de 2 años"],show:NOOMNI},
+  {id:"fortificados",type:"checks",label:"¿Cuáles consume con frecuencia?",opts:["Suplemento de vitamina B12","Bebida vegetal fortificada","Levadura nutricional","Sal yodada","Algas","Ninguno"],show:VEG},
+  {id:"restricciones",type:"checks",label:"Otras condiciones de su alimentación",opts:["Sin lactosa","Sin gluten","Sin cerdo","Halal","Kosher","Ayunos religiosos","Ninguna"]},
+  {id:"cocinas",type:"checks",label:"Estilos de comida que más consume",opts:["Colombiana","Asiática","Mediterránea","Mexicana","India","Árabe","Italiana","Parrilla","Internacional"]},
+  {id:"no_gusta",type:"text",label:"Alimentos que no le gustan o no quiere en el plan"}
+ ]},
+ {t:"Sus alimentos: proteínas", d:"Toque todos los que consume y le gustan. Su plan se construye con esta selección.", f:[
+  {id:"al_pa",type:"checks",food:1,label:"Carnes, aves y pescados",opts:AL("PA"),show:v => AL("PA")(v).length > 0},
+  {id:"al_pl",type:"checks",food:1,label:"Huevo y lácteos",opts:AL("PL"),show:v => AL("PL")(v).length > 0},
+  {id:"al_pv",type:"checks",food:1,label:"Proteínas vegetales",opts:AL("PV")},
+  {id:"al_l",type:"checks",food:1,label:"Leguminosas",opts:AL("L")}
+ ]},
+ {t:"Sus alimentos: carbohidratos y frutas", d:"Mientras más opciones marque, más variado será su menú.", f:[
+  {id:"al_c",type:"checks",food:1,label:"Cereales, tubérculos y panes",req:1,opts:AL("C")},
+  {id:"al_f",type:"checks",food:1,label:"Frutas",opts:AL("F")}
+ ]},
+ {t:"Sus alimentos: verduras y grasas", d:"Marque los que consume, aunque sea de vez en cuando.", f:[
+  {id:"al_v",type:"checks",food:1,label:"Verduras",opts:AL("V")},
+  {id:"al_g",type:"checks",food:1,label:"Grasas, semillas y frutos secos",req:1,opts:AL("G")},
+  {id:"al_otros",type:"textarea",label:"Otros alimentos o platos que consume y no aparecen en las listas",ph:"Ejemplo: sopa miso, curry de garbanzo, ajiaco, mute."}
+ ]},
+ {t:"Su día a día", d:"Con esto el plan se ajusta a su tiempo, su cocina y su presupuesto.", f:[
   {id:"comidas",type:"radio",label:"Comidas que hace al día",opts:["1 o 2","3","4","5 o más"],req:1},
   {id:"despierta",type:"time",label:"Hora a la que se despierta"},
   {id:"acuesta",type:"time",label:"Hora a la que se acuesta"},
   {id:"cocina",type:"radio",label:"¿Quién prepara sus comidas?",opts:["Yo","Otra persona en casa","Compro la mayoría"]},
+  {id:"tiempo_cocina",type:"radio",label:"Tiempo disponible para cocinar al día",opts:["Menos de 15 min","15 a 30 min","30 a 60 min","Más de 60 min"]},
   {id:"fuera",type:"radio",label:"Comidas fuera de casa por semana",opts:["0 a 1","2 a 4","5 o más"]},
-  {id:"restricciones",type:"checks",label:"Restricciones",opts:["Vegetariano","Vegano","Sin lactosa","Sin gluten","No como pescado","No como cerdo","No como huevo","Ninguna"]},
-  {id:"no_gusta",type:"text",label:"Alimentos que no consume o no le gustan"},
-  {id:"preferidos",type:"text",label:"Alimentos que más disfruta"},
   {id:"presupuesto",type:"radio",label:"Presupuesto para el mercado",opts:["Ajustado","Moderado","Amplio"]},
-  {id:"hambre",type:"radio",label:"Momento del día con más hambre o ansiedad por comer",opts:["Mañana","Tarde","Noche","No aplica"]}
+  {id:"hambre",type:"radio",label:"Momento del día con más hambre o ansiedad por comer",opts:["Mañana","Tarde","Noche","No aplica"]},
+  {id:"formato",type:"radio",label:"¿Cómo le resulta más fácil seguir un plan?",col:1,opts:["Cantidades en gramos","Medidas caseras (tazas, cucharadas)","Porciones con la mano"]},
+  {id:"variedad",type:"radio",label:"¿Qué prefiere?",col:1,opts:["Repetir pocas comidas y no pensar","Tener varias opciones para elegir"]}
  ]},
  {t:"Un día típico de alimentación", d:"Escriba alimentos y cantidades aproximadas de un día normal (por ejemplo, ayer).", f:[
   {id:"r_desayuno",type:"textarea",label:"Desayuno",req:1},
@@ -224,7 +270,8 @@ const STEPS = [
   {id:"r_almuerzo",type:"textarea",label:"Almuerzo",req:1},
   {id:"r_tarde",type:"textarea",label:"Tarde"},
   {id:"r_cena",type:"textarea",label:"Cena",req:1},
-  {id:"r_otros",type:"textarea",label:"Otros (bebidas, mecato, alcohol)"}
+  {id:"r_otros",type:"textarea",label:"Otros (bebidas, mecato, alcohol)"},
+  {id:"r_lugar2",type:"textarea",label:"Si come distinto en otro país o ciudad, describa un día completo allá",req:1,show:v => MULTI(v) || v.patron === "Varía según el lugar o la época"}
  ]},
  {t:"Actividad y entrenamiento", d:"Con esta información se calculan el gasto energético y la distribución de comidas alrededor del entrenamiento.", f:[
   {id:"experiencia",type:"radio",label:"Experiencia en entrenamiento de fuerza",opts:["Nunca he entrenado","Menos de 6 meses","6 meses a 2 años","Más de 2 años"],req:1,col:1},
@@ -282,7 +329,8 @@ const STEPS = [
   {id:"consentimiento",type:"consent",req:1,label:"Entiendo que el programa es una asesoría de nutrición y entrenamiento que no reemplaza la atención médica, y declaro que la información que entrego es verídica."},
   {id:"representante",type:"text",label:"Nombre del padre, madre o representante legal que autoriza",req:1,show:v=>v.fecha_nac && edad(v.fecha_nac) < 18,help:"El titular es menor de edad; la autorización la otorga su representante legal."},
   {id:"datos",type:"consent",req:1,label:"Autorizo a Carlos Mario Forero López, como responsable, el tratamiento de mis datos personales y de salud (datos sensibles) con las finalidades de la asesoría, conforme a la Ley 1581 de 2012 y a la Política de tratamiento de datos.",link:["Leer la política de tratamiento de datos","../privacidad.html"]},
-  {id:"fotos",type:"consent",label:"Autorizo el uso de mis fotos de progreso y resultados con fines educativos y de difusión. Puedo solicitar que no se muestre mi rostro. (Opcional)"},
+  {id:"contacto",type:"radio",label:"¿Cómo prefiere recibir la retroalimentación?",opts:["Mensaje de texto","Nota de voz","Videollamada corta"]},
+  {id:"testimonio",type:"consent",label:"Al terminar, autorizo compartir mi testimonio escrito, sin fotos y sin mi apellido. Puedo retirar esta autorización en cualquier momento. (Opcional)"},
   {id:"origen",type:"radio",label:"¿Cómo conoció el servicio?",opts:["Instagram","Recomendación","Club o academia","Gimnasio","Otro"]}
  ]}
 ];
@@ -299,6 +347,9 @@ let V = {}, cur = -1, saveT = 0;
 const draft = store.get();
 if(draft && draft.v){ V = draft.v; }
 
+const optsOf = f => typeof f.opts === "function" ? f.opts(V) : f.opts;
+/* Descarta selecciones que dejaron de aplicar al cambiar una respuesta anterior */
+const vigente = f => Array.isArray(V[f.id]) ? V[f.id].filter(x => optsOf(f).includes(x)) : V[f.id];
 const visibleField = f => !f.show || f.show(V);
 const visibleStep = s => (!s.show || s.show(V)) && s.f.some(f => f.id && visibleField(f));
 const path = () => STEPS.map((s,i) => i).filter(i => visibleStep(STEPS[i]));
@@ -314,10 +365,10 @@ function fieldHTML(f){
   const err = `<p class="err" id="${id}_e" hidden></p>`;
   if(["radio","yn","checks","scale"].includes(f.type)){
     const multi = f.type === "checks";
-    const opts = f.type === "yn" ? ["Sí","No"] : f.type === "scale" ? ["1","2","3","4","5","6","7","8","9","10"] : f.opts;
+    const opts = f.type === "yn" ? ["Sí","No"] : f.type === "scale" ? ["1","2","3","4","5","6","7","8","9","10"] : optsOf(f);
     const on = o => multi ? (Array.isArray(val) && val.includes(o)) : val === o;
     const items = opts.map((o,k) => `<label class="opt"><input type="${multi?"checkbox":"radio"}" name="${id}" value="${esc(o)}"${on(o)?" checked":""}${k===0&&f.req&&!multi?" required":""}><span>${esc(o)}</span></label>`).join("");
-    const cls = f.type === "scale" ? "scale" : "opts" + (f.col ? " col" : "");
+    const cls = f.type === "scale" ? "scale" : "opts" + (f.col ? " col" : "") + (f.food ? " food" : "");
     const ends = f.ends ? `<div class="ends"><span>${esc(f.ends[0])}</span><span>${esc(f.ends[1])}</span></div>` : "";
     return `<fieldset class="f" data-id="${f.id}"${vis}><legend>${esc(f.label)}${req}</legend>${help}<div class="${cls}">${items}</div>${ends}${err}</fieldset>`;
   }
@@ -399,21 +450,29 @@ function alertas(){
   if(["sc1","sc2","sc3","sc4","sc5"].filter(k => V[k] === "Sí").length >= 2) a.push("Tamizaje de conducta alimentaria: 2 o más respuestas afirmativas; evaluar remisión.");
   if(V.ciclo === "Ausente más de 3 meses") a.push("Ciclo menstrual ausente más de 3 meses; evaluar baja disponibilidad energética.");
   if(DEP(V) && (V.fatiga === "Sí" || V.fracturas === "Sí")) a.push("Deportista con fatiga persistente o fracturas por estrés; evaluar disponibilidad energética.");
+  const imc = V.peso && V.talla ? V.peso / Math.pow(V.talla/100, 2) : 0;
+  if(imc && imc < 18.5) a.push("IMC menor de 18,5: no planificar déficit energético; evaluar remisión.");
+  if(V.fecha_nac && edad(V.fecha_nac) < 18) a.push("Menor de edad: trabajar con el representante legal y sin déficit agresivo.");
+  if((V.enfermedades||[]).some(x => ["Diabetes o prediabetes","Enfermedad renal","Enfermedad celíaca","Anemia","Déficit de vitamina B12"].includes(x))) a.push("Condición diagnosticada que modifica la alimentación; confirmar manejo médico.");
+  if((V.alergias||[]).some(x => x !== "Ninguna")) a.push("Alergia alimentaria: " + V.alergias.join(", ") + (V.alergia_det ? " (" + V.alergia_det + ")" : "") + ".");
+  if(V.patron === "Vegana" && !(V.fortificados||[]).includes("Suplemento de vitamina B12")) a.push("Alimentación vegana sin suplemento de B12 reportado: revisar B12, hierro, yodo, calcio, vitamina D y omega-3.");
+  if((V.restricciones||[]).includes("Ayunos religiosos")) a.push("Realiza ayunos religiosos: ajustar horarios e hidratación.");
+  if(V.pesaje === "Prefiero hablarlo antes con Carlos") a.push("Prefiere conversar antes de registrar su peso: acordar el seguimiento en el primer contacto.");
   if(V.embarazo && V.embarazo !== "No") a.push("Embarazo o lactancia: ajustar requerimientos.");
   return a;
 }
 function resumen(){
   const L = ["VALORACIÓN INICIAL · Carlos Forero", "Fecha de envío: " + new Date().toLocaleString("es-CO")];
   const imc = V.peso && V.talla ? (V.peso / Math.pow(V.talla/100, 2)).toFixed(1) : "";
-  const ict = V.cintura && V.talla ? (V.cintura / V.talla).toFixed(2) : "";
-  L.push(`Edad: ${edad(V.fecha_nac)} años · IMC: ${imc || "-"} · Cintura/talla: ${ict || "-"}`);
+  const ict = V.otras_med === "Sí" && V.cintura && V.talla ? (V.cintura / V.talla).toFixed(2) : "";
+  L.push(`Edad: ${edad(V.fecha_nac)} años · IMC: ${imc || "-"}${ict ? " · Cintura/talla: " + ict : ""}`);
   const al = alertas();
   if(al.length){ L.push("", "ALERTAS"); al.forEach(x => L.push("- " + x)); }
   path().forEach(i => {
     const s = STEPS[i]; L.push("", s.t.toUpperCase());
     s.f.forEach(f => {
       if(!f.id || !visibleField(f)) return;
-      let v = V[f.id];
+      let v = vigente(f);
       if(f.type === "consent") v = v ? "Sí" : "No";
       if(Array.isArray(v)) v = v.join(", ");
       if(v === "" || v == null) return;
@@ -425,7 +484,7 @@ function resumen(){
 async function enviar(){
   const b = $("#bNext"); b.disabled = true; b.textContent = "Enviando…";
   const valores = {};
-  path().forEach(i => STEPS[i].f.forEach(f => { if(f.id && visibleField(f)) valores[f.id] = Array.isArray(V[f.id]) ? V[f.id].join(", ") : V[f.id]; }));
+  path().forEach(i => STEPS[i].f.forEach(f => { if(f.id && visibleField(f)){ const v = vigente(f); valores[f.id] = Array.isArray(v) ? v.join(", ") : v; } }));
   valores.edad = edad(V.fecha_nac);
   const txt = resumen();
   let ok = true;
@@ -449,7 +508,7 @@ function terminar(ok, txt){
   d.innerHTML = ok
     ? `<div class="ok"><svg width="48" height="48" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#4C9A2A"/><path d="M12 20.5l5.5 5.5L28.5 15" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
        <h1>Valoración recibida</h1>
-       <p class="lead">${esc(nombre)}, sus respuestas quedaron registradas. El siguiente paso es confirmar por WhatsApp y enviar, si los tiene, sus exámenes de sangre y fotos de progreso.</p></div>
+       <p class="lead">${esc(nombre)}, sus respuestas quedaron registradas. El siguiente paso es confirmar por WhatsApp y enviar, si los tiene, sus exámenes de sangre.</p></div>
        <a class="btn wa" href="${wa}" target="_blank" rel="noopener">Confirmar por WhatsApp</a>
        <p class="fine">Recibirá su informe de valoración y su plan en un plazo máximo de 72 horas hábiles después de la videollamada o de la confirmación de sus datos.</p>`
     : `<h1>No se pudo confirmar el envío</h1>
@@ -464,6 +523,11 @@ function terminar(ok, txt){
 /* ---------- eventos ---------- */
 $("#form").addEventListener("change", e => {
   const box = e.target.closest("[data-id]"); if(!box) return;
+  const t = e.target;
+  if(t.type === "checkbox" && t.checked && box.tagName === "FIELDSET"){
+    const solo = /^Ningun[oa]$/.test(t.value);
+    box.querySelectorAll("input:checked").forEach(i => { if(i !== t && (solo || /^Ningun[oa]$/.test(i.value))) i.checked = false; });
+  }
   readStep(); applyShow();
   box.classList.remove("bad"); const er = box.querySelector(".err"); if(er) er.hidden = true;
   saveSoon();
