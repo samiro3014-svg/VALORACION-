@@ -16,4 +16,6 @@ Formulario web de valoración inicial para clientes de Carlos Forero, preparador
 - La evaluación profesional calcula IMC, índice cintura-talla, gasto energético y proyección a 12 semanas, y copia los datos para la plantilla del plan.
 - Las evaluaciones se guardan en el navegador del dispositivo donde se realizan y se pueden descargar como archivo.
 
+- `alimentos.js` es la base de alimentos que usan el formulario nuevo y el constructor de planes.
+
 El repositorio no contiene datos de clientes.

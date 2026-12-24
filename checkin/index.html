@@ -120,7 +120,7 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outlin
 
     <p class="sec">Medidas</p>
     <div class="f" data-id="peso"><label class="q">Peso en ayunas (kg)<span class="req">*</span></label>
-      <p class="help">Después de ir al baño, antes de comer o beber. Registre al menos dos días.</p>
+      <p class="help">Después de ir al baño, antes de comer o beber. Registre al menos un día; tres dan un promedio más confiable.</p>
       <div class="row3">
         <div><label for="f_p1">Lunes</label><input type="number" id="f_p1" inputmode="decimal" min="30" max="250" step="0.1"></div>
         <div><label for="f_p2">Miércoles</label><input type="number" id="f_p2" inputmode="decimal" min="30" max="250" step="0.1"></div>
@@ -128,17 +128,12 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outlin
       </div>
       <div class="calc" id="calc" hidden></div>
       <p class="err" hidden></p></div>
-    <div class="f" data-id="cintura"><label class="q" for="f_cintura">Perímetro de cintura (cm)</label>
-      <p class="help">Cada 2 semanas (semanas pares), a la altura del ombligo. Déjelo vacío si no le corresponde.</p>
-      <div class="unit"><input type="number" id="f_cintura" inputmode="decimal" min="45" max="200" step="0.5"><span>cm</span></div><p class="err" hidden></p></div>
-
     <p class="sec">Su semana</p>
     <div id="scales"></div>
 
     <p class="sec">Algo que deba saber</p>
     <fieldset class="f" data-id="eventos"><legend>Esta semana tuvo</legend><div class="opts" id="o_eventos"></div><p class="err" hidden></p></fieldset>
     <div class="f" data-id="dificultad"><label class="q" for="f_dificultad">¿Cuál fue su principal dificultad y qué le gustaría ajustar?</label><textarea id="f_dificultad" placeholder="Ejemplo: tuve hambre en las noches; el sábado comí fuera."></textarea></div>
-    <p class="note" id="fotos" hidden>Esta semana corresponde enviar fotos de progreso (frente, perfil y espalda) por WhatsApp, con la misma luz y ropa de la primera vez.</p>
     <div class="hp" aria-hidden="true"><label>No llenar <input type="text" id="hp" tabindex="-1" autocomplete="off"></label></div>
   </form>
   <section id="done" class="card" hidden></section>
@@ -157,13 +152,15 @@ const nf = (x,d=1) => Number(x).toLocaleString("es-CO",{minimumFractionDigits:d,
 const store = { get(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }, set(x){ try{ localStorage.setItem(KEY, JSON.stringify(x)); }catch(e){} } };
 
 const SCALES = [
+  {id:"ropa", label:"¿Cómo le queda su prenda de referencia?", req:1, type:"radio", opts:["Más holgada","Igual","Más ajustada"]},
   {id:"adherencia", label:"¿Qué tan bien cumplió el plan de alimentación?", req:1, type:"scale", ends:["Nada","Al 100 %"]},
   {id:"entrenos", label:"Entrenamientos realizados", req:1, type:"radio", opts:["0","1","2","3","4","5","6","7"]},
   {id:"rendimiento", label:"Rendimiento en el entrenamiento", req:1, type:"radio", opts:["Mejor","Igual","Peor"]},
   {id:"hambre", label:"Hambre durante la semana", req:1, type:"scale", ends:["Ninguna","Mucha"]},
   {id:"energia", label:"Energía durante el día", req:1, type:"scale", ends:["Muy baja","Muy alta"]},
   {id:"sueno", label:"Calidad del sueño", req:1, type:"scale", ends:["Muy mala","Excelente"]},
-  {id:"digestion", label:"Digestión", req:1, type:"radio", opts:["Buena","Regular","Mala"]}
+  {id:"digestion", label:"Digestión", req:1, type:"radio", opts:["Buena","Regular","Mala"]},
+  {id:"comodidad", label:"¿Qué tan cómodo o cómoda se ha sentido con el plan y el acompañamiento?", req:1, type:"scale", ends:["Poco","Mucho"]}
 ];
 const EVENTOS = ["Viaje","Enfermedad","Dolor o lesión","Comidas fuera de casa","Alcohol","Ninguno"];
 
@@ -194,10 +191,8 @@ function calc(){
   if(ultima && ultima.prom){ const d = pr - ultima.prom; h += `<div><small>Frente a la semana anterior</small><b>${d > 0 ? "+" : ""}${nf(d)} kg</b></div>`; }
   box.innerHTML = h; box.hidden = false;
 }
-function fotosVisibles(){ const s = Number($("#f_semana").value); $("#fotos").hidden = ![4,8,12].includes(s); }
-$("#form").addEventListener("input", e => { if(/^f_p\d$/.test(e.target.id)) calc(); if(e.target.id === "f_semana") fotosVisibles(); });
+$("#form").addEventListener("input", e => { if(/^f_p\d$/.test(e.target.id)) calc(); });
 $("#form").addEventListener("change", e => { const b = e.target.closest(".f"); if(b){ b.classList.remove("bad"); const er = b.querySelector(".err"); if(er) er.hidden = true; } });
-fotosVisibles();
 
 /* ---------- validación ---------- */
 const val = id => { const c = document.querySelector(`input[name="f_${id}"]:checked`); return c ? c.value : ""; };
@@ -208,8 +203,7 @@ function validar(){
   if(!$("#f_nombre").value.trim()) bad.push(marcar("nombre","Este dato es obligatorio."));
   if($("#f_whatsapp").value.replace(/\D/g,"").length < 7) bad.push(marcar("whatsapp","Revise el número de WhatsApp."));
   const s = Number($("#f_semana").value); if(!(s >= 1 && s <= 52)) bad.push(marcar("semana","Indique la semana (1 a 12)."));
-  if(pesos().length < 2) bad.push(marcar("peso","Registre el peso de al menos dos días."));
-  const c = $("#f_cintura").value; if(c && !(c >= 45 && c <= 200)) bad.push(marcar("cintura","Revise el valor de la cintura."));
+  if(pesos().length < 1) bad.push(marcar("peso","Registre el peso de al menos un día."));
   SCALES.forEach(f => { if(f.req && !val(f.id)) bad.push(marcar(f.id,"Seleccione una opción.")); });
   if(bad.length){ bad[0].scrollIntoView({block:"center",behavior:"smooth"}); return false; }
   return true;
@@ -220,6 +214,7 @@ function alertas(d){
   const a = [];
   if(Number(d.adherencia) < 8) a.push("Adherencia menor de 8: simplificar el plan antes de cambiar calorías.");
   if(Number(d.energia) <= 4 || d.rendimiento === "Peor") a.push("Energía baja o caída del rendimiento: revisar ingesta y disponibilidad energética.");
+  if(Number(d.comodidad) <= 6) a.push("Comodidad baja con el proceso: contactar al cliente esta semana.");
   if(Number(d.hambre) >= 8) a.push("Hambre alta: revisar distribución de proteína, fibra y horarios.");
   if(d.eventos.includes("Dolor o lesión") || d.eventos.includes("Enfermedad")) a.push("Reporta dolor, lesión o enfermedad.");
   if(ultima && ultima.prom && d.prom && (ultima.prom - d.prom) > 0.01*ultima.prom) a.push("Pérdida mayor al 1 % del peso en una semana.");
@@ -227,7 +222,7 @@ function alertas(d){
 }
 function datos(){
   const d = {nombre:$("#f_nombre").value.trim(), whatsapp:$("#f_whatsapp").value.trim(), semana:$("#f_semana").value,
-    peso_lun:$("#f_p1").value, peso_mie:$("#f_p2").value, peso_vie:$("#f_p3").value, cintura:$("#f_cintura").value,
+    peso_lun:$("#f_p1").value, peso_mie:$("#f_p2").value, peso_vie:$("#f_p3").value,
     eventos:[...document.querySelectorAll('input[name="f_eventos"]:checked')].map(i => i.value), dificultad:$("#f_dificultad").value.trim()};
   SCALES.forEach(f => d[f.id] = val(f.id));
   const pr = promedio(); d.prom = pr ? Math.round(pr*10)/10 : "";
@@ -237,7 +232,7 @@ function datos(){
 function resumen(d, al){
   const L = [`CHECK-IN SEMANA ${d.semana} · ${d.nombre}`,
     `Peso promedio: ${nf(d.prom)} kg` + (d.cambio !== "" ? ` (${d.cambio > 0 ? "+" : ""}${nf(d.cambio)} kg frente a la semana anterior)` : ""),
-    d.cintura ? `Cintura: ${d.cintura} cm` : "",
+    `Ropa de referencia: ${d.ropa} · Comodidad con el proceso: ${d.comodidad}/10`,
     `Adherencia: ${d.adherencia}/10 · Entrenos: ${d.entrenos} · Rendimiento: ${d.rendimiento}`,
     `Hambre: ${d.hambre}/10 · Energía: ${d.energia}/10 · Sueño: ${d.sueno}/10 · Digestión: ${d.digestion}`,
     d.eventos.length ? `Eventos: ${d.eventos.join(", ")}` : "",
@@ -258,7 +253,7 @@ $("#bSend").addEventListener("click", async () => {
     clearTimeout(t);
   }catch(e){ ok = false; }
   /* recordar en este dispositivo para comparar la próxima semana */
-  hist.push({semana:d.semana, prom:d.prom, cintura:d.cintura, fecha:new Date().toISOString().slice(0,10)});
+  hist.push({semana:d.semana, prom:d.prom, fecha:new Date().toISOString().slice(0,10)});
   store.set({nombre:d.nombre, whatsapp:d.whatsapp, hist:hist.slice(-16)});
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(txt)}`;
   $("#form").hidden = true; $("#nav").hidden = true;
