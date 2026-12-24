@@ -107,7 +107,7 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outlin
       <li>Báscula, para registrar su peso en ayunas.</li>
       <li>Si es deportista: su calendario de entrenamientos y competencias.</li>
     </ul>
-    <p class="note">Todo tipo de alimentación es válido: omnívora, vegetariana, vegana, religiosa, cultural o cambiante. No se solicitan fotos ni medidas del cuerpo.</p>
+    <p class="note">Todo tipo de alimentación es válido: omnívora, vegetariana, vegana, religiosa, cultural o cambiante. No se solicitan fotos. La cintura y el porcentaje de grasa son opcionales.</p>
     <p class="note">Sus respuestas se guardan en este dispositivo mientras completa el formulario. Puede cerrarlo y continuar más tarde.</p>
   </section>
 
@@ -168,7 +168,7 @@ const STEPS = [
   {id:"practica",type:"yn",label:"¿Practica un deporte de forma regular o compite?",req:1,show:v=>v.objetivo && v.objetivo!=="Rendimiento deportivo"},
   {id:"resultado",type:"textarea",label:"¿Qué resultado concreto quiere lograr en 12 semanas?",req:1,ph:"Ejemplo: bajar 4 kg, tener más energía en la tarde y mejorar mi tiempo en 10K."},
   {id:"fecha_obj",type:"date",label:"Fecha límite o fecha de competencia (si la tiene)"},
-  {id:"importancia",type:"scale",label:"¿Qué tan importante es este objetivo para usted?",req:1,ends:["Poco","Muy importante"]},
+  {id:"importancia",type:"radio",col:1,label:"¿Qué tan importante es este objetivo para usted?",req:1,opts:["1. Me gustaría, pero no es prioridad","2. Me interesa, con pocos cambios","3. Es importante; puedo hacer algunos cambios","4. Es una prioridad; puedo organizar mi semana","5. Es mi prioridad principal en este momento"]},
   {id:"intentos",type:"textarea",label:"¿Qué ha intentado antes y qué resultado obtuvo?"},
   {id:"no_dejar",type:"text",label:"¿Qué comida, bebida o costumbre no quiere dejar?",help:"Se incluye en el plan en la medida de lo posible."},
   {id:"barreras",type:"checks",label:"¿Qué le ha impedido lograrlo hasta ahora?",opts:["Falta de tiempo","Hambre o ansiedad","Comidas fuera de casa","Fines de semana","Constancia","Presupuesto","No sé qué comer","Viajes","Otra"]}
@@ -177,6 +177,11 @@ const STEPS = [
   {id:"peso",type:"number",label:"Peso",unit:"kg",req:1,min:30,max:250,step:"0.1"},
   {id:"talla",type:"number",label:"Estatura",unit:"cm",req:1,min:120,max:230,step:"1"},
   {id:"peso_hab",type:"number",label:"Peso habitual en el último año",unit:"kg",min:30,max:250,step:"0.1"},
+  {id:"otras_med",type:"yn",label:"¿Conoce su cintura o su porcentaje de grasa? (opcional)",help:"Si no los tiene, continúe sin problema. No son necesarios para construir su plan."},
+  {id:"cintura",type:"number",label:"Perímetro de cintura",unit:"cm",min:45,max:200,step:"0.5",show:v => v.otras_med === "Sí",help:"Mida a la altura del ombligo, de pie, al final de una exhalación normal y sin apretar la cinta."},
+  {id:"grasa",type:"number",label:"Porcentaje de grasa",unit:"%",min:3,max:65,step:"0.1",show:v => v.otras_med === "Sí"},
+  {id:"comp",type:"radio",label:"¿Cómo se midió el porcentaje de grasa?",req:1,col:1,opts:["Bioimpedancia","Pliegues cutáneos (ISAK)","DEXA","Otro o no sé"],show:v => v.otras_med === "Sí" && !!v.grasa},
+  {id:"fecha_med",type:"text",label:"¿Cuándo se hizo esa medición?",ph:"Ejemplo: noviembre de 2026",show:v => v.otras_med === "Sí" && !!v.grasa},
   {id:"pesaje",type:"radio",label:"Para el seguimiento, ¿cómo prefiere registrar su peso?",req:1,col:1,opts:["3 días por semana (recomendado)","1 vez por semana","Prefiero hablarlo antes con Carlos"],show:ONLINE},
   {id:"senales",type:"checks",label:"Además del peso, ¿qué señales de avance le interesan?",opts:["Cómo le queda la ropa","Energía durante el día","Rendimiento en el entrenamiento","Calidad del sueño","Menos hambre o ansiedad","Digestión"]},
   {type:"note",label:"No se solicitan fotos. Si usted lo desea, puede tomarlas para uso propio y conservarlas en su teléfono."}
@@ -213,8 +218,8 @@ const STEPS = [
  ]},
  {t:"Hábitos", d:"El sueño, el estrés y el consumo de bebidas influyen directamente en los resultados.", f:[
   {id:"sueno",type:"radio",label:"Horas de sueño por noche",opts:["Menos de 6","6 a 7","7 a 8","Más de 8"],req:1},
-  {id:"sueno_calidad",type:"scale",label:"Calidad del sueño",ends:["Muy mala","Excelente"]},
-  {id:"estres",type:"scale",label:"Nivel de estrés",ends:["Bajo","Muy alto"]},
+  {id:"sueno_calidad",type:"radio",col:1,label:"Calidad del sueño",opts:["1. Muy mala: despierto muchas veces casi todas las noches","2. Mala: me levanto con cansancio 4 o más días por semana","3. Regular: duermo bien unas noches y mal otras","4. Buena: descanso la mayoría de los días","5. Muy buena: me levanto con energía todos los días"]},
+  {id:"estres",type:"radio",col:1,label:"Nivel de estrés (5 es lo más favorable)",opts:["1. Muy alto: afecta mi sueño o mi alimentación","2. Alto: casi todos los días","3. Moderado: algunos días por semana","4. Bajo: momentos puntuales","5. Muy bajo: tranquilidad casi siempre"]},
   {id:"agua",type:"radio",label:"Agua al día",opts:["Menos de 1 L","1 a 2 L","Más de 2 L"]},
   {id:"bebidas",type:"radio",label:"Bebidas azucaradas (gaseosa, jugos, té endulzado)",opts:["Nunca","1 al día","2 o más al día"]},
   {id:"alcohol",type:"radio",label:"Consumo de alcohol",opts:["Nunca","1 a 2 veces al mes","1 vez por semana","2 o más veces por semana"],col:1},
@@ -459,7 +464,8 @@ function alertas(){
 function resumen(){
   const L = ["VALORACIÓN INICIAL · Carlos Forero", "Fecha de envío: " + new Date().toLocaleString("es-CO")];
   const imc = V.peso && V.talla ? (V.peso / Math.pow(V.talla/100, 2)).toFixed(1) : "";
-  L.push(`Edad: ${edad(V.fecha_nac)} años · IMC: ${imc || "-"}`);
+  const ict = V.otras_med === "Sí" && V.cintura && V.talla ? (V.cintura / V.talla).toFixed(2) : "";
+  L.push(`Edad: ${edad(V.fecha_nac)} años · IMC: ${imc || "-"}${ict ? " · Cintura/talla: " + ict : ""}`);
   const al = alertas();
   if(al.length){ L.push("", "ALERTAS"); al.forEach(x => L.push("- " + x)); }
   path().forEach(i => {
